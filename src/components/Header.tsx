@@ -4,10 +4,11 @@ import { ASSET_IMAGES } from '../data/seedTrades';
 import { SafeImage } from './MotionPrimitives';
 
 interface HeaderProps {
-  onOpenNewTrade: () => void;
+  isAuthenticated: boolean;
+  onPrimaryAction: () => void;
 }
 
-export function Header({ onOpenNewTrade }: HeaderProps) {
+export function Header({ isAuthenticated, onPrimaryAction }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -26,8 +27,8 @@ export function Header({ onOpenNewTrade }: HeaderProps) {
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
       className={`fixed inset-x-0 top-0 z-40 transition-colors duration-300 ${
         scrolled
-          ? 'bg-[#090909]/88 backdrop-blur-md border-b border-neutral-800/80'
-          : 'bg-gradient-to-b from-[#090909]/70 to-transparent border-b border-transparent'
+          ? 'bg-[#090909]/92 backdrop-blur-md border-b border-white/10'
+          : 'bg-[#090909]/40 backdrop-blur-xs border-b border-transparent'
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-8 px-5 sm:px-8 lg:px-10">
@@ -42,7 +43,9 @@ export function Header({ onOpenNewTrade }: HeaderProps) {
             fallbackLabel="FX"
             className="h-8 w-8 rounded-lg bg-black object-contain p-0.5 border border-neutral-800 shrink-0"
           />
-          <span>NMC FX</span>
+          <span>
+            NMC <span className="text-orange-500">FX</span>
+          </span>
         </a>
 
         {/* Zone 2: 4 single-line nav links */}
@@ -76,14 +79,14 @@ export function Header({ onOpenNewTrade }: HeaderProps) {
           </a>
         </nav>
 
-        {/* Zone 3: 1 primary action in original NMC FX orange-600 */}
+        {/* Zone 3: 1 primary action */}
         <div className="flex items-center shrink-0">
           <button
             type="button"
-            onClick={onOpenNewTrade}
-            className="rounded-lg bg-orange-600 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-orange-500 transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#090909]"
+            onClick={onPrimaryAction}
+            className="rounded-lg bg-orange-600 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-orange-500 transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
           >
-            Catat Trade
+            {isAuthenticated ? 'Catat Trade' : 'Masuk Member'}
           </button>
         </div>
       </div>

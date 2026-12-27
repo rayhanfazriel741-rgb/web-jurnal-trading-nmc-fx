@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Download,
+  LogIn,
+  LogOut,
   Pencil,
   Plus,
   RotateCcw,
@@ -26,6 +28,12 @@ import type {
 } from '../types/trading';
 import { formatMoney, formatPips, formatShortDate } from '../utils/format';
 
+interface MemberInfo {
+  displayName: string;
+  email: string;
+  photoURL: string;
+}
+
 interface TradingWorkspaceProps {
   activeTab: WorkspaceTab;
   onChangeTab: (tab: WorkspaceTab) => void;
@@ -36,6 +44,11 @@ interface TradingWorkspaceProps {
   currency: CurrencyCode;
   onChangeCurrency: (currency: CurrencyCode) => void;
   usdToIdrRate: number;
+  member: MemberInfo | null;
+  authLoading: boolean;
+  seeding: boolean;
+  onOpenAuth: () => void;
+  onSignOut: () => void;
   onAddTrade: () => void;
   onEditTrade: (trade: TradeRecord) => void;
   onDeleteTrade: (id: string) => void;
@@ -60,6 +73,11 @@ export function TradingWorkspace({
   currency,
   onChangeCurrency,
   usdToIdrRate,
+  member,
+  authLoading,
+  seeding,
+  onOpenAuth,
+  onSignOut,
   onAddTrade,
   onEditTrade,
   onDeleteTrade,
@@ -313,6 +331,76 @@ export function TradingWorkspace({
               <span>Catat Trade</span>
             </button>
           </div>
+        </div>
+
+        {/* Member Auth & Firebase Sync Banner */}
+        <div className="mt-6 flex flex-col gap-3 rounded-xl border border-neutral-800 bg-[#111113] p-4 sm:flex-row sm:items-center sm:justify-between">
+          {authLoading ? (
+            <p className="text-xs text-neutral-400">Memeriksa sesi member Firebase...</p>
+          ) : member ? (
+            <>
+              <div className="flex items-center gap-3 min-w-0">
+                {member.photoURL ? (
+                  <img
+                    src={member.photoURL}
+                    alt={member.displayName}
+                    referrerPolicy="no-referrer"
+                    className="h-9 w-9 rounded-full border border-neutral-700 object-cover shrink-0"
+                  />
+                ) : (
+                  <div className="flex h-9 w-9 items-center justify-center rounded-full bg-orange-600 text-xs font-bold text-white shrink-0">
+                    {member.displayName.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-white">
+                    {member.displayName}
+                  </p>
+                  <p className="truncate text-xs text-neutral-400">
+                    {member.email} · Tersimpan di Firebase Firestore
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {trades.length === 0 && (
+                  <button
+                    type="button"
+                    disabled={seeding}
+                    onClick={onResetSamples}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-orange-500/40 bg-orange-600/15 px-3.5 text-xs font-semibold text-orange-400 hover:bg-orange-600 hover:text-white disabled:opacity-50 transition-colors whitespace-nowrap"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>{seeding ? 'Memuat...' : 'Muat Data Contoh'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-700 bg-[#141416] px-3.5 text-xs font-semibold text-neutral-300 hover:bg-neutral-800 hover:text-white transition-colors whitespace-nowrap"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Keluar</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="text-xs leading-relaxed text-neutral-300">
+                <p className="font-bold text-white">Mode Pratinjau Demo</p>
+                <p className="mt-0.5 text-neutral-400">
+                  Masuk sebagai member agar seluruh catatan transaksi Anda tersimpan permanen di Firebase Firestore.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-white px-4 text-xs font-bold text-[#090909] hover:bg-orange-500 hover:text-white transition-colors whitespace-nowrap"
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Masuk dengan Google</span>
+              </button>
+            </>
+          )}
         </div>
 
         <div id="kalkulator" className="scroll-mt-24" />

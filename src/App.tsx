@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { Header } from './components/Header';
 import { HeroPortalSection } from './components/HeroPortalSection';
@@ -12,68 +13,90 @@ import { DarkFeatureStack } from './components/DarkFeatureStack';
 import { TradingWorkspace } from './components/TradingWorkspace';
 import { TradeModal } from './components/TradeModal';
 import { EditorialFooter } from './components/EditorialFooter';
+import { AuthModal } from './components/AuthModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import {
   DEFAULT_USD_TO_IDR,
   INITIAL_TRADES,
   STARTING_BALANCE_USD,
 } from './data/seedTrades';
+import { auth, googleProvider } from './lib/firebase';
+import {
+  createTradeDoc,
+  deleteTradeDoc,
+  ensureUserProfile,
+  seedSampleTradesForUser,
+  subscribeUserTrades,
+  updateNewsletterPreference,
+  updateTradeDoc,
+  updateUserPreferences,
+  type UserProfile,
+} from './lib/firestoreService';
 import type { CurrencyCode, TradeRecord, WorkspaceTab } from './types/trading';
 import { computePortfolioStats } from './utils/format';
 
-const STORAGE_KEY_TRADES = 'nmc_fx_journal_trades_v1';
-const STORAGE_KEY_CURRENCY = 'nmc_fx_journal_currency_v1';
-
-function loadInitialTrades(): TradeRecord[] {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY_TRADES);
-    if (!raw) return INITIAL_TRADES;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-    return INITIAL_TRADES;
-  } catch {
-    return INITIAL_TRADES;
-  }
-}
-
-function loadInitialCurrency(): CurrencyCode {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY_CURRENCY);
-    return raw === 'IDR' ? 'IDR' : 'USD';
-  } catch {
-    return 'USD';
-  }
-}
-
 export default function App() {
-  const [trades, setTrades] = useState<TradeRecord[]>(loadInitialTrades);
-  const [currency, setCurrency] = useState<CurrencyCode>(loadInitialCurrency);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [trades, setTrades] = useState<TradeRecord[]>(INITIAL_TRADES);
+  const [currency, setCurrency] = useState<CurrencyCode>('USD');
+  const [startingBalanceUsd, setStartingBalanceUsd] = useState<number>(STARTING_BALANCE_USD);
+  const [usdToIdrRate, setUsdToIdrRate] = useState<number>(DEFAULT_USD_TO_IDR);
+  const [seeding, setSeeding] = useState(false);
+
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTrade, setEditingTrade] = useState<TradeRecord | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Listen to Firebase Auth state
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY_TRADES, JSON.stringify(trades));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [trades]);
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      setAuthUser(user);
+      if (user) {
+        try {
+          const profile = await ensureUserProfile(user);
+          setUserProfile(profile);
+          setCurrency(profile.preferredCurrency);
+          setStartingBalanceUsd(profile.startingBalanceUsd);
+          setUsdToIdrRate(profile.usdToIdrRate);
+        } catch (err) {
+          console.error('Gagal memuat profil member:', err);
+          setToast('Profil belum tersinkronisasi. Coba muat ulang halaman.');
+        }
+      } else {
+        setUserProfile(null);
+        setTrades(INITIAL_TRADES);
+      }
+      setAuthReady(true);
+    });
+    return unsub;
+  }, []);
 
+  // Subscribe to Firestore trades strictly when authReady & signed in
   useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY_CURRENCY, currency);
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [currency]);
+    if (!authReady || !authUser) return;
+    const unsub = subscribeUserTrades(
+      authUser.uid,
+      (cloudTrades) => {
+        setTrades(cloudTrades);
+      },
+      () => {
+        setToast('Gagal memuat data trade dari Firebase.');
+      }
+    );
+    return unsub;
+  }, [authReady, authUser]);
 
   useEffect(() => {
     const onHash = () => {
       if (window.location.hash === '#kalkulator') {
         setActiveTab('calculator');
-      } else if (window.location.hash === '#jurnal') {
-        setActiveTab((prev) => prev);
       }
     };
     window.addEventListener('hashchange', onHash);
@@ -83,13 +106,13 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 3200);
+    const timer = window.setTimeout(() => setToast(null), 3500);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
   const { stats, equityCurve, pairBreakdown } = useMemo(
-    () => computePortfolioStats(trades, STARTING_BALANCE_USD),
-    [trades]
+    () => computePortfolioStats(trades, startingBalanceUsd),
+    [trades, startingBalanceUsd]
   );
 
   const scrollToWorkspace = (tab?: WorkspaceTab) => {
@@ -100,102 +123,214 @@ export default function App() {
     }
   };
 
+  const handleSignInGoogle = async () => {
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      setAuthModalOpen(false);
+      setToast('Berhasil masuk sebagai member NMC FX.');
+      scrollToWorkspace('overview');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('popup-closed-by-user')) {
+        setAuthError('Login dibatalkan sebelum selesai.');
+      } else {
+        setAuthError('Gagal masuk dengan Google. Pastikan popup diizinkan dan coba lagi.');
+      }
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOut(auth);
+    setToast('Anda telah keluar dari akun member.');
+  };
+
+  const handleChangeCurrency = async (next: CurrencyCode) => {
+    setCurrency(next);
+    if (authUser) {
+      try {
+        await updateUserPreferences(authUser.uid, { preferredCurrency: next });
+      } catch {
+        setToast('Preferensi mata uang gagal disimpan ke cloud.');
+      }
+    }
+  };
+
   const handleOpenNewTrade = () => {
+    if (!authUser) {
+      setAuthModalOpen(true);
+      return;
+    }
     setEditingTrade(null);
     setModalOpen(true);
   };
 
   const handleEditTrade = (trade: TradeRecord) => {
+    if (!authUser) {
+      setAuthModalOpen(true);
+      return;
+    }
     setEditingTrade(trade);
     setModalOpen(true);
   };
 
-  const handleSaveTrade = (saved: TradeRecord) => {
-    setTrades((prev) => {
-      const exists = prev.some((t) => t.id === saved.id);
-      if (exists) {
-        return prev.map((t) => (t.id === saved.id ? saved : t));
+  const handleSaveTrade = async (saved: TradeRecord) => {
+    if (!authUser) {
+      setAuthModalOpen(true);
+      return;
+    }
+    try {
+      if (editingTrade) {
+        await updateTradeDoc(authUser.uid, saved);
+        setToast(`Perubahan trade ${saved.pair} tersimpan di Firebase.`);
+      } else {
+        await createTradeDoc(authUser.uid, saved);
+        setToast(`Trade ${saved.pair} ditambahkan ke Firebase.`);
       }
-      return [saved, ...prev];
-    });
-    setToast(
-      editingTrade
-        ? `Perubahan trade ${saved.pair} berhasil disimpan.`
-        : `Trade ${saved.pair} berhasil ditambahkan ke jurnal.`
-    );
+    } catch {
+      setToast('Gagal menyimpan transaksi ke Firebase.');
+    }
   };
 
-  const handleDeleteTrade = (id: string) => {
-    setTrades((prev) => prev.filter((t) => t.id !== id));
-    setToast('Transaksi dihapus dari jurnal.');
+  const handleDeleteTrade = async (id: string) => {
+    if (!authUser) {
+      setAuthModalOpen(true);
+      return;
+    }
+    try {
+      await deleteTradeDoc(authUser.uid, id);
+      setToast('Transaksi dihapus dari Firebase.');
+    } catch {
+      setToast('Gagal menghapus transaksi.');
+    }
   };
 
-  const handleResetSamples = () => {
-    setTrades(INITIAL_TRADES);
-    setToast('Data contoh NMC FX berhasil dipulihkan.');
+  const handleResetSamples = async () => {
+    if (!authUser) {
+      setTrades(INITIAL_TRADES);
+      setToast('Data contoh demo dipulihkan.');
+      return;
+    }
+    setSeeding(true);
+    try {
+      await seedSampleTradesForUser(authUser.uid);
+      setToast('Data contoh NMC FX berhasil disimpan ke Firebase.');
+    } catch {
+      setToast('Gagal memuat data contoh ke Firebase.');
+    } finally {
+      setSeeding(false);
+    }
   };
+
+  const handleSubscribeNewsletter = async () => {
+    if (authUser) {
+      try {
+        await updateNewsletterPreference(authUser.uid, true);
+        setUserProfile((prev) =>
+          prev ? { ...prev, newsletterOptIn: true } : prev
+        );
+      } catch {
+        setToast('Gagal menyimpan preferensi langganan.');
+      }
+    }
+  };
+
+  const memberInfo = authUser
+    ? {
+        displayName: userProfile?.displayName || authUser.displayName || 'Member NMC FX',
+        email: userProfile?.email || authUser.email || '',
+        photoURL: userProfile?.photoURL || authUser.photoURL || '',
+      }
+    : null;
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#090909] text-neutral-100">
-        <Header onOpenNewTrade={handleOpenNewTrade} />
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <div className="min-h-screen bg-[#090909] text-neutral-100">
+          <Header
+            isAuthenticated={Boolean(authUser)}
+            onPrimaryAction={authUser ? handleOpenNewTrade : () => setAuthModalOpen(true)}
+          />
 
-        <main>
-          <HeroPortalSection onStartJournal={() => scrollToWorkspace('overview')} />
+          <main>
+            <HeroPortalSection
+              isAuthenticated={Boolean(authUser)}
+              onStartJournal={() => scrollToWorkspace('overview')}
+              onOpenAuth={() => setAuthModalOpen(true)}
+            />
 
-          <EditorialSections />
+            <EditorialSections />
 
-          <DarkFeatureStack
-            stats={stats}
-            usdToIdrRate={DEFAULT_USD_TO_IDR}
+            <DarkFeatureStack
+              stats={stats}
+              usdToIdrRate={usdToIdrRate}
+              onSelectWorkspaceTab={(tab) => scrollToWorkspace(tab)}
+            />
+
+            <TradingWorkspace
+              activeTab={activeTab}
+              onChangeTab={setActiveTab}
+              trades={trades}
+              stats={stats}
+              equityCurve={equityCurve}
+              pairBreakdown={pairBreakdown}
+              currency={currency}
+              onChangeCurrency={handleChangeCurrency}
+              usdToIdrRate={usdToIdrRate}
+              member={memberInfo}
+              authLoading={!authReady}
+              seeding={seeding}
+              onOpenAuth={() => setAuthModalOpen(true)}
+              onSignOut={handleSignOut}
+              onAddTrade={handleOpenNewTrade}
+              onEditTrade={handleEditTrade}
+              onDeleteTrade={handleDeleteTrade}
+              onResetSamples={handleResetSamples}
+            />
+          </main>
+
+          <EditorialFooter
+            newsletterSubscribed={Boolean(userProfile?.newsletterOptIn)}
+            onSubscribeNewsletter={handleSubscribeNewsletter}
             onSelectWorkspaceTab={(tab) => scrollToWorkspace(tab)}
           />
 
-          <TradingWorkspace
-            activeTab={activeTab}
-            onChangeTab={setActiveTab}
-            trades={trades}
-            stats={stats}
-            equityCurve={equityCurve}
-            pairBreakdown={pairBreakdown}
-            currency={currency}
-            onChangeCurrency={setCurrency}
-            usdToIdrRate={DEFAULT_USD_TO_IDR}
-            onAddTrade={handleOpenNewTrade}
-            onEditTrade={handleEditTrade}
-            onDeleteTrade={handleDeleteTrade}
-            onResetSamples={handleResetSamples}
+          <AuthModal
+            open={authModalOpen}
+            signingIn={signingIn}
+            error={authError}
+            onClose={() => setAuthModalOpen(false)}
+            onSignInGoogle={handleSignInGoogle}
           />
-        </main>
 
-        <EditorialFooter
-          onSelectWorkspaceTab={(tab) => scrollToWorkspace(tab)}
-        />
+          <TradeModal
+            open={modalOpen}
+            editingTrade={editingTrade}
+            currency={currency}
+            usdToIdrRate={usdToIdrRate}
+            onClose={() => setModalOpen(false)}
+            onSave={handleSaveTrade}
+          />
 
-        <TradeModal
-          open={modalOpen}
-          editingTrade={editingTrade}
-          currency={currency}
-          usdToIdrRate={DEFAULT_USD_TO_IDR}
-          onClose={() => setModalOpen(false)}
-          onSave={handleSaveTrade}
-        />
-
-        <AnimatePresence>
-          {toast && (
-            <motion.div
-              role="status"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              transition={{ duration: 0.2 }}
-              className="fixed bottom-5 right-5 z-50 rounded-xl border border-orange-500/40 bg-[#141416] px-4 py-3 text-xs font-medium text-white shadow-xl"
-            >
-              {toast}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </MotionConfig>
+          <AnimatePresence>
+            {toast && (
+              <motion.div
+                role="status"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 12 }}
+                transition={{ duration: 0.2 }}
+                className="fixed bottom-5 right-5 z-50 rounded-xl border border-orange-500/50 bg-[#141416] px-4 py-3 text-xs font-medium text-white shadow-xl"
+              >
+                {toast}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </MotionConfig>
+    </ErrorBoundary>
   );
 }

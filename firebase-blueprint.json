@@ -1,0 +1,214 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil privat member NMC FX Jurnal Trading beserta preferensi akun.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID Firebase Auth pemilik profil.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Nama tampilan member.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email Google terverifikasi milik member.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "URL foto profil Google opsional.",
+          "maxLength": 500
+        },
+        "preferredCurrency": {
+          "type": "string",
+          "enum": ["USD", "IDR"],
+          "description": "Mata uang tampilan jurnal."
+        },
+        "startingBalanceUsd": {
+          "type": "number",
+          "description": "Modal awal akun trading dalam USD."
+        },
+        "usdToIdrRate": {
+          "type": "number",
+          "description": "Kurs konversi USD ke IDR."
+        },
+        "newsletterOptIn": {
+          "type": "boolean",
+          "description": "Status langganan ringkasan evaluasi mingguan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan profil dari serverTimestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dari serverTimestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "email",
+        "photoURL",
+        "preferredCurrency",
+        "startingBalanceUsd",
+        "usdToIdrRate",
+        "newsletterOptIn",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TradeRecord": {
+      "title": "TradeRecord",
+      "description": "Satu catatan transaksi jurnal trading milik member.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID Firebase Auth pemilik transaksi.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "description": "Tanggal eksekusi format YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "pair": {
+          "type": "string",
+          "description": "Instrumen trading seperti XAUUSD atau EURUSD.",
+          "minLength": 3,
+          "maxLength": 10,
+          "pattern": "^[A-Z]{3,10}$"
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["Buy", "Sell"],
+          "description": "Arah posisi."
+        },
+        "session": {
+          "type": "string",
+          "enum": ["Asia", "London", "New York"],
+          "description": "Sesi pasar saat entry."
+        },
+        "style": {
+          "type": "string",
+          "enum": ["Scalping", "Intraday", "Swing"],
+          "description": "Gaya trading."
+        },
+        "lot": {
+          "type": "number",
+          "description": "Ukuran lot posisi."
+        },
+        "entryPrice": {
+          "type": "number",
+          "description": "Harga masuk."
+        },
+        "stopLoss": {
+          "type": "number",
+          "description": "Harga batas rugi."
+        },
+        "takeProfit": {
+          "type": "number",
+          "description": "Harga target profit."
+        },
+        "exitPrice": {
+          "type": "number",
+          "description": "Harga keluar."
+        },
+        "pips": {
+          "type": "number",
+          "description": "Hasil dalam satuan pips."
+        },
+        "riskReward": {
+          "type": "number",
+          "description": "Rasio risk-reward."
+        },
+        "pnlUsd": {
+          "type": "number",
+          "description": "Profit atau loss bersih dalam USD."
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["Profit", "Loss", "BEP"],
+          "description": "Status hasil akhir trade."
+        },
+        "setup": {
+          "type": "string",
+          "description": "Nama strategi atau setup.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "emotion": {
+          "type": "string",
+          "description": "Kondisi psikologis saat entry.",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan evaluasi tambahan.",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pencatatan dari serverTimestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dari serverTimestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "pair",
+        "direction",
+        "session",
+        "style",
+        "lot",
+        "entryPrice",
+        "stopLoss",
+        "takeProfit",
+        "exitPrice",
+        "pips",
+        "riskReward",
+        "pnlUsd",
+        "outcome",
+        "setup",
+        "emotion",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil privat member dan preferensi jurnal. Hanya dapat dibaca dan diubah oleh pemilik akun."
+    },
+    "/users/{userId}/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/TradeRecord" },
+      "description": "Subkoleksi transaksi jurnal trading milik member terkait."
+    }
+  }
+}

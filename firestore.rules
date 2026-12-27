@@ -1,0 +1,274 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'displayName',
+          'email',
+          'photoURL',
+          'preferredCurrency',
+          'startingBalanceUsd',
+          'usdToIdrRate',
+          'newsletterOptIn',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'displayName',
+          'email',
+          'photoURL',
+          'preferredCurrency',
+          'startingBalanceUsd',
+          'usdToIdrRate',
+          'newsletterOptIn',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 80
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 160
+        && data.photoURL is string
+        && data.photoURL.size() <= 500
+        && data.preferredCurrency is string
+        && data.preferredCurrency in ['USD', 'IDR']
+        && data.startingBalanceUsd is number
+        && data.startingBalanceUsd >= 10
+        && data.startingBalanceUsd <= 10000000
+        && data.usdToIdrRate is number
+        && data.usdToIdrRate >= 1000
+        && data.usdToIdrRate <= 100000
+        && data.newsletterOptIn is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTrade(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'date',
+          'pair',
+          'direction',
+          'session',
+          'style',
+          'lot',
+          'entryPrice',
+          'stopLoss',
+          'takeProfit',
+          'exitPrice',
+          'pips',
+          'riskReward',
+          'pnlUsd',
+          'outcome',
+          'setup',
+          'emotion',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'date',
+          'pair',
+          'direction',
+          'session',
+          'style',
+          'lot',
+          'entryPrice',
+          'stopLoss',
+          'takeProfit',
+          'exitPrice',
+          'pips',
+          'riskReward',
+          'pnlUsd',
+          'outcome',
+          'setup',
+          'emotion',
+          'notes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.date is string
+        && data.date.size() == 10
+        && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.pair is string
+        && data.pair.size() >= 3
+        && data.pair.size() <= 10
+        && data.pair.matches('^[A-Z]{3,10}$')
+        && data.direction is string
+        && data.direction in ['Buy', 'Sell']
+        && data.session is string
+        && data.session in ['Asia', 'London', 'New York']
+        && data.style is string
+        && data.style in ['Scalping', 'Intraday', 'Swing']
+        && data.lot is number
+        && data.lot >= 0.01
+        && data.lot <= 1000
+        && data.entryPrice is number
+        && data.entryPrice > 0
+        && data.entryPrice <= 1000000
+        && data.stopLoss is number
+        && data.stopLoss >= 0
+        && data.stopLoss <= 1000000
+        && data.takeProfit is number
+        && data.takeProfit >= 0
+        && data.takeProfit <= 1000000
+        && data.exitPrice is number
+        && data.exitPrice > 0
+        && data.exitPrice <= 1000000
+        && data.pips is number
+        && data.pips >= -100000
+        && data.pips <= 100000
+        && data.riskReward is number
+        && data.riskReward >= 0
+        && data.riskReward <= 100
+        && data.pnlUsd is number
+        && data.pnlUsd >= -10000000
+        && data.pnlUsd <= 10000000
+        && data.outcome is string
+        && data.outcome in ['Profit', 'Loss', 'BEP']
+        && data.setup is string
+        && data.setup.size() >= 1
+        && data.setup.size() <= 120
+        && data.emotion is string
+        && data.emotion.size() >= 1
+        && data.emotion.size() <= 40
+        && data.notes is string
+        && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'preferredCurrency',
+            'startingBalanceUsd',
+            'usdToIdrRate',
+            'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'newsletterOptIn',
+            'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'photoURL',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      match /trades/{tradeId} {
+        allow get: if isValidId(userId)
+          && isValidId(tradeId)
+          && isOwner(userId);
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(tradeId)
+          && isOwner(userId)
+          && isValidTrade(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(tradeId)
+          && isOwner(userId)
+          && isValidTrade(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'date',
+            'pair',
+            'direction',
+            'session',
+            'style',
+            'lot',
+            'entryPrice',
+            'stopLoss',
+            'takeProfit',
+            'exitPrice',
+            'pips',
+            'riskReward',
+            'pnlUsd',
+            'outcome',
+            'setup',
+            'emotion',
+            'notes',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(tradeId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

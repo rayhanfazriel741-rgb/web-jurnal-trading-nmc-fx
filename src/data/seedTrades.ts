@@ -6,13 +6,6 @@ import type {
 
 export const ASSET_IMAGES = {
   emblem: '/assets/nmc/emblem.png',
-  originalAbstract: '/assets/nmc/abstract.jpg',
-  heroSky: '/src/assets/images/hero_sky_horizon_1798352374935.jpg',
-  portalCity: '/src/assets/images/portal_city_reflection_1798352375821.jpg',
-  editorialDesk: '/src/assets/images/editorial_workspace_chart_1798352376164.jpg',
-  chevronAtrium: '/src/assets/images/chevron_market_focus_1798352376334.jpg',
-  storyTrader: '/src/assets/images/story_trader_session_1798352376566.jpg',
-  darkTower: '/src/assets/images/service_dark_tower_1798352376727.jpg',
 } as const;
 
 export const STARTING_BALANCE_USD = 5000;
@@ -319,8 +312,8 @@ export const EDITORIAL_ARTICLES: EditorialArticle[] = [
     title: 'Menjaga Disiplin XAUUSD Saat Volatilitas Sesi New York',
     excerpt:
       'Mengapa jeda 15 menit pertama setelah rilis data ekonomi jauh lebih penting dibanding mengejar candle impulsif.',
-    image: ASSET_IMAGES.portalCity,
-    imageAlt: 'Gedung pencakar langit pusat finansial saat matahari terbit',
+    image: '',
+    imageAlt: 'Panduan disiplin eksekusi XAUUSD',
     paragraphs: [
       'Mayoritas trader emas tidak kalah karena salah membaca arah harian, melainkan karena masuk terlalu cepat saat likuiditas masih menyapu kedua sisi stop loss pada pembukaan sesi New York.',
       'Dengan membandingkan catatan transaksi sesi London dan New York selama 30 hari terakhir di jurnal NMC FX, Anda akan langsung melihat apakah performa terbaik Anda muncul saat pasar tenang atau saat berita berdampak tinggi.',
@@ -335,8 +328,8 @@ export const EDITORIAL_ARTICLES: EditorialArticle[] = [
     title: 'Mengapa Rasio Risk-Reward Lebih Penting dari Winrate Tinggi',
     excerpt:
       'Membedah angka nyata dari 100 transaksi: bagaimana winrate 45% tetap bertumbuh stabil dengan ekspektasi positif.',
-    image: ASSET_IMAGES.darkTower,
-    imageAlt: 'Fasad menara kaca gelap dengan pantulan garis cahaya senja',
+    image: '',
+    imageAlt: 'Panduan rasio risk-reward NMC FX',
     paragraphs: [
       'Banyak pemula mengejar akurasi 80% tetapi sering menahan posisi rugi lebih lama daripada posisi untung. Satu kesalahan besar akhirnya menghapus hasil positif dari belasan transaksi sebelumnya.',
       'Pada rasio Risk-Reward 1:2,5, Anda hanya membutuhkan winrate di atas 29% untuk mencapai titik impas. Artinya konsistensi tidak menuntut Anda selalu benar, cukup konsisten membatasi risiko.',

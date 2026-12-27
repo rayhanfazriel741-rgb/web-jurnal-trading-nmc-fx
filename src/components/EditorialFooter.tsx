@@ -6,10 +6,16 @@ import type { EditorialArticle, WorkspaceTab } from '../types/trading';
 import { SafeImage } from './MotionPrimitives';
 
 interface EditorialFooterProps {
+  newsletterSubscribed: boolean;
+  onSubscribeNewsletter: (email: string) => Promise<void> | void;
   onSelectWorkspaceTab: (tab: WorkspaceTab) => void;
 }
 
-export function EditorialFooter({ onSelectWorkspaceTab }: EditorialFooterProps) {
+export function EditorialFooter({
+  newsletterSubscribed,
+  onSubscribeNewsletter,
+  onSelectWorkspaceTab,
+}: EditorialFooterProps) {
   const [selectedArticle, setSelectedArticle] = useState<EditorialArticle | null>(null);
   const [email, setEmail] = useState('');
   const [newsletterMsg, setNewsletterMsg] = useState('');
@@ -21,11 +27,10 @@ export function EditorialFooter({ onSelectWorkspaceTab }: EditorialFooterProps) 
     offset: ['start end', 'end end'],
   });
 
-  // Monumental wordmark rises smoothly as user reaches the footer
   const wordY = useTransform(scrollYProgress, [0, 1], [68, 0]);
   const wordScale = useTransform(scrollYProgress, [0, 1], [0.92, 1]);
 
-  const handleSubscribe = (e: FormEvent) => {
+  const handleSubscribe = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = email.trim();
     if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
@@ -34,78 +39,71 @@ export function EditorialFooter({ onSelectWorkspaceTab }: EditorialFooterProps) 
       return;
     }
     setNewsletterError('');
-    setNewsletterMsg('Terima kasih. Ringkasan evaluasi mingguan akan dikirim ke email Anda.');
+    await onSubscribeNewsletter(trimmed);
+    setNewsletterMsg('Terima kasih. Ringkasan evaluasi mingguan berhasil diaktifkan.');
     setEmail('');
   };
 
   return (
     <>
-      {/* 00:11 — Editorial Evaluation Guides Band on #0e0e10 */}
-      <section className="bg-[#0e0e10] border-t border-neutral-800 py-24 lg:py-28 text-neutral-100">
+      {/* 00:11 — Crisp WHITE Editorial Evaluation Guides Band (NO building photos) */}
+      <section className="bg-white py-24 lg:py-28 text-[#090909]">
         <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-12">
-            <h2 className="font-display text-[clamp(1.8rem,3.2vw,2.6rem)] font-bold tracking-[-0.03em] text-white">
+            <h2 className="font-display text-[clamp(1.8rem,3.2vw,2.6rem)] font-extrabold tracking-[-0.03em] text-[#090909]">
               Catatan & Panduan Evaluasi
             </h2>
-            <p className="text-xs sm:text-sm text-neutral-400">
+            <p className="text-xs sm:text-sm text-neutral-600">
               Bacaan singkat untuk menjaga konsistensi eksekusi.
             </p>
           </div>
 
-          <div className="divide-y divide-neutral-800 border-t border-b border-neutral-800">
-            {EDITORIAL_ARTICLES.map((article) => (
+          <div className="divide-y divide-neutral-200 border-t border-b border-neutral-200">
+            {EDITORIAL_ARTICLES.map((article, idx) => (
               <article
                 key={article.id}
-                className="group grid grid-cols-1 gap-8 py-10 md:grid-cols-12 md:items-center"
+                className="group grid grid-cols-1 gap-6 py-10 md:grid-cols-12 md:items-center"
               >
-                <div className="md:col-span-7 flex flex-col justify-between gap-4">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-400">
-                    <span className="text-orange-400">{article.category}</span>
+                <div className="md:col-span-2">
+                  <span className="font-mono text-3xl font-extrabold tabular-nums text-orange-600">
+                    0{idx + 1}.
+                  </span>
+                </div>
+                <div className="md:col-span-7 flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+                    <span className="font-semibold text-orange-600">{article.category}</span>
                     <span aria-hidden="true">·</span>
                     <span>{article.date}</span>
                     <span aria-hidden="true">·</span>
                     <span>{article.readTime}</span>
                   </div>
-                  <h3 className="font-display text-[clamp(1.4rem,2.5vw,2.1rem)] font-bold leading-[1.15] tracking-[-0.025em] text-white group-hover:text-orange-400 transition-colors">
+                  <h3 className="font-display text-[clamp(1.35rem,2.4vw,2rem)] font-extrabold leading-[1.15] tracking-[-0.025em] text-[#090909] group-hover:text-orange-600 transition-colors">
                     {article.title}
                   </h3>
-                  <p className="max-w-2xl text-sm leading-relaxed text-neutral-400">
+                  <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">
                     {article.excerpt}
                   </p>
-                  <div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedArticle(article)}
-                      className="inline-flex items-center gap-2 text-sm font-semibold text-white hover:text-orange-400 transition-colors"
-                    >
-                      <span>Baca Selengkapnya</span>
-                      <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                    </button>
-                  </div>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedArticle(article)}
-                  className="md:col-span-5 aspect-[16/10] w-full overflow-hidden rounded-xl border border-neutral-800 bg-[#141416] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-                >
-                  <SafeImage
-                    src={article.image}
-                    alt={article.imageAlt}
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  />
-                </button>
+                <div className="md:col-span-3 flex md:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedArticle(article)}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#090909] px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-600 transition-colors whitespace-nowrap"
+                  >
+                    <span>Baca Panduan</span>
+                    <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  </button>
+                </div>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 00:12 — Monumental #090909 Footer with Original Logo + Scroll-Rising NMC FX Wordmark */}
-      <footer ref={footerWordRef} className="overflow-hidden border-t border-neutral-800 bg-[#090909] text-white pt-20">
+      {/* 00:12 — Monumental #090909 Footer with Original Logo + Scroll-Rising White/Orange Wordmark */}
+      <footer ref={footerWordRef} className="overflow-hidden bg-[#090909] text-white pt-20">
         <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
           <div className="grid grid-cols-1 gap-12 pb-16 md:grid-cols-12">
-            {/* Left newsletter block */}
             <div className="md:col-span-5">
               <div className="mb-5 flex items-center gap-3">
                 <SafeImage
@@ -115,7 +113,7 @@ export function EditorialFooter({ onSelectWorkspaceTab }: EditorialFooterProps) 
                   className="h-10 w-10 rounded-lg border border-neutral-800 bg-black object-contain p-0.5"
                 />
                 <span className="font-display text-lg font-extrabold tracking-tight text-white">
-                  NMC FX
+                  NMC <span className="text-orange-500">FX</span>
                 </span>
               </div>
               <h2 className="font-display text-lg font-bold text-white">
@@ -136,9 +134,9 @@ export function EditorialFooter({ onSelectWorkspaceTab }: EditorialFooterProps) 
                 />
                 <button
                   type="submit"
-                  className="h-11 shrink-0 rounded-lg bg-orange-600 px-6 text-xs font-semibold text-white hover:bg-orange-500 transition-colors whitespace-nowrap"
+                  className="h-11 shrink-0 rounded-lg bg-orange-600 px-6 text-xs font-bold text-white hover:bg-orange-500 transition-colors whitespace-nowrap"
                 >
-                  Daftar
+                  {newsletterSubscribed ? 'Terdaftar' : 'Daftar'}
                 </button>
               </form>
 
@@ -154,7 +152,6 @@ export function EditorialFooter({ onSelectWorkspaceTab }: EditorialFooterProps) 
               )}
             </div>
 
-            {/* Right navigation columns */}
             <div className="md:col-span-7 grid grid-cols-2 gap-8 sm:grid-cols-3 md:justify-items-end">
               <div>
                 <h3 className="text-xs font-semibold text-neutral-400">Navigasi</h3>
@@ -238,20 +235,19 @@ export function EditorialFooter({ onSelectWorkspaceTab }: EditorialFooterProps) 
           </div>
         </div>
 
-        {/* Giant monumental cropped wordmark rising on scroll in original white + orange */}
         <motion.div
           style={{ y: wordY, scale: wordScale }}
           className="flex w-full justify-center px-4 pt-2 select-none pointer-events-none will-change-transform"
           aria-hidden="true"
         >
           <span className="font-display text-[clamp(4.8rem,23vw,20rem)] font-extrabold leading-[0.76] tracking-[-0.055em]">
-            <span className="text-neutral-100">NMC </span>
+            <span className="text-white">NMC </span>
             <span className="text-orange-500">FX</span>
           </span>
         </motion.div>
       </footer>
 
-      {/* Article Reader Modal */}
+      {/* Article Reader Modal (NO building photo) */}
       <AnimatePresence>
         {selectedArticle && (
           <div
@@ -272,11 +268,11 @@ export function EditorialFooter({ onSelectWorkspaceTab }: EditorialFooterProps) 
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 16 }}
               transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-neutral-800 bg-[#111113] p-6 sm:p-8 text-neutral-100 shadow-2xl"
+              className="relative z-10 max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-neutral-800 bg-[#090909] p-6 sm:p-8 text-neutral-100 shadow-2xl"
             >
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start justify-between gap-4 border-b border-neutral-800 pb-4">
                 <p className="text-xs text-neutral-400">
-                  <span className="text-orange-400">{selectedArticle.category}</span> ·{' '}
+                  <span className="font-semibold text-orange-400">{selectedArticle.category}</span> ·{' '}
                   {selectedArticle.date} · {selectedArticle.readTime}
                 </p>
                 <button
@@ -290,17 +286,10 @@ export function EditorialFooter({ onSelectWorkspaceTab }: EditorialFooterProps) 
               </div>
               <h2
                 id="article-modal-title"
-                className="mt-3 font-display text-2xl sm:text-3xl font-bold leading-tight tracking-tight text-white"
+                className="mt-5 font-display text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight text-white"
               >
                 {selectedArticle.title}
               </h2>
-              <div className="mt-5 aspect-[16/9] w-full overflow-hidden rounded-lg border border-neutral-800 bg-[#090909]">
-                <SafeImage
-                  src={selectedArticle.image}
-                  alt={selectedArticle.imageAlt}
-                  className="h-full w-full object-cover"
-                />
-              </div>
               <div className="mt-6 space-y-4 text-sm sm:text-base leading-relaxed text-neutral-300">
                 {selectedArticle.paragraphs.map((para, i) => (
                   <p key={i}>{para}</p>
@@ -313,7 +302,7 @@ export function EditorialFooter({ onSelectWorkspaceTab }: EditorialFooterProps) 
                     setSelectedArticle(null);
                     onSelectWorkspaceTab('probability');
                   }}
-                  className="rounded-lg bg-orange-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-orange-500 transition-colors"
+                  className="rounded-lg bg-orange-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-orange-500 transition-colors"
                 >
                   Coba Simulasi Probabilitas
                 </button>
