@@ -1,0 +1,6 @@
+{
+  "name": "NMC FX Jurnal Trading",
+  "description": "Platform jurnal trading modern untuk member NMC FX dengan motion editorial, kalkulasi profit, loss, pips, risk-reward, dan winrate otomatis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
