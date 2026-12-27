@@ -30,6 +30,10 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'rayhanfazriel741@gmail.com';
+    }
+
     function isValidUserProfile(data) {
       return data.keys().hasAll([
           'ownerId',
@@ -40,6 +44,10 @@ service cloud.firestore {
           'startingBalanceUsd',
           'usdToIdrRate',
           'newsletterOptIn',
+          'approvalStatus',
+          'approvalNote',
+          'mtAccountId',
+          'brokerName',
           'createdAt',
           'updatedAt'
         ])
@@ -52,11 +60,14 @@ service cloud.firestore {
           'startingBalanceUsd',
           'usdToIdrRate',
           'newsletterOptIn',
+          'approvalStatus',
+          'approvalNote',
+          'mtAccountId',
+          'brokerName',
           'createdAt',
           'updatedAt'
         ])
         && data.ownerId is string
-        && data.ownerId == request.auth.uid
         && isValidId(data.ownerId)
         && data.displayName is string
         && data.displayName.size() >= 1
@@ -67,14 +78,89 @@ service cloud.firestore {
         && data.photoURL is string
         && data.photoURL.size() <= 500
         && data.preferredCurrency is string
-        && data.preferredCurrency in ['USD', 'IDR']
+        && data.preferredCurrency in ['USD', 'IDR', 'IDC', 'CENT']
         && data.startingBalanceUsd is number
         && data.startingBalanceUsd >= 10
-        && data.startingBalanceUsd <= 10000000
+        && data.startingBalanceUsd <= 100000000000
         && data.usdToIdrRate is number
         && data.usdToIdrRate >= 1000
         && data.usdToIdrRate <= 100000
         && data.newsletterOptIn is bool
+        && data.approvalStatus is string
+        && data.approvalStatus in ['pending', 'approved', 'rejected']
+        && data.approvalNote is string
+        && data.approvalNote.size() <= 500
+        && data.mtAccountId is string
+        && data.mtAccountId.size() <= 60
+        && data.brokerName is string
+        && data.brokerName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTradingAccount(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'ownerName',
+          'ownerEmail',
+          'name',
+          'mtAccountId',
+          'brokerName',
+          'tradingStyle',
+          'currency',
+          'startingBalance',
+          'notes',
+          'approvalStatus',
+          'approvalNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'ownerName',
+          'ownerEmail',
+          'name',
+          'mtAccountId',
+          'brokerName',
+          'tradingStyle',
+          'currency',
+          'startingBalance',
+          'notes',
+          'approvalStatus',
+          'approvalNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerName is string
+        && data.ownerName.size() >= 1
+        && data.ownerName.size() <= 80
+        && data.ownerEmail is string
+        && data.ownerEmail.size() >= 3
+        && data.ownerEmail.size() <= 160
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.mtAccountId is string
+        && data.mtAccountId.size() >= 1
+        && data.mtAccountId.size() <= 60
+        && data.brokerName is string
+        && data.brokerName.size() >= 1
+        && data.brokerName.size() <= 80
+        && data.tradingStyle is string
+        && data.tradingStyle in ['Scalping', 'Intraday', 'Swing']
+        && data.currency is string
+        && data.currency in ['USD', 'IDR', 'IDC', 'CENT']
+        && data.startingBalance is number
+        && data.startingBalance >= 10
+        && data.startingBalance <= 100000000000
+        && data.notes is string
+        && data.notes.size() <= 500
+        && data.approvalStatus is string
+        && data.approvalStatus in ['pending', 'approved', 'rejected']
+        && data.approvalNote is string
+        && data.approvalNote.size() <= 500
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -82,6 +168,7 @@ service cloud.firestore {
     function isValidTrade(data) {
       return data.keys().hasAll([
           'ownerId',
+          'accountId',
           'date',
           'pair',
           'direction',
@@ -104,6 +191,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'ownerId',
+          'accountId',
           'date',
           'pair',
           'direction',
@@ -127,6 +215,8 @@ service cloud.firestore {
         && data.ownerId is string
         && data.ownerId == request.auth.uid
         && isValidId(data.ownerId)
+        && data.accountId is string
+        && isValidId(data.accountId)
         && data.date is string
         && data.date.size() == 10
         && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
@@ -137,7 +227,7 @@ service cloud.firestore {
         && data.direction is string
         && data.direction in ['Buy', 'Sell']
         && data.session is string
-        && data.session in ['Asia', 'London', 'New York']
+        && data.session in ['Asia', 'London', 'New York', 'Overlap']
         && data.style is string
         && data.style in ['Scalping', 'Intraday', 'Swing']
         && data.lot is number
@@ -153,7 +243,7 @@ service cloud.firestore {
         && data.takeProfit >= 0
         && data.takeProfit <= 1000000
         && data.exitPrice is number
-        && data.exitPrice > 0
+        && data.exitPrice >= 0
         && data.exitPrice <= 1000000
         && data.pips is number
         && data.pips >= -100000
@@ -162,10 +252,10 @@ service cloud.firestore {
         && data.riskReward >= 0
         && data.riskReward <= 100
         && data.pnlUsd is number
-        && data.pnlUsd >= -10000000
-        && data.pnlUsd <= 10000000
+        && data.pnlUsd >= -100000000000
+        && data.pnlUsd <= 100000000000
         && data.outcome is string
-        && data.outcome in ['Profit', 'Loss', 'BEP']
+        && data.outcome in ['Profit', 'Loss', 'BEP', 'Open']
         && data.setup is string
         && data.setup.size() >= 1
         && data.setup.size() <= 120
@@ -178,40 +268,99 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidAdminSecurityConfig(data) {
+      return data.keys().hasAll([
+          'passwordHash',
+          'salt',
+          'iterations',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'passwordHash',
+          'salt',
+          'iterations',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.passwordHash is string
+        && data.passwordHash.size() >= 64
+        && data.passwordHash.size() <= 128
+        && data.passwordHash.matches('^[a-f0-9]+$')
+        && data.salt is string
+        && data.salt.size() >= 16
+        && data.salt.size() <= 64
+        && data.salt.matches('^[a-f0-9]+$')
+        && data.iterations is number
+        && data.iterations >= 50000
+        && data.iterations <= 500000
+        && data.updatedBy is string
+        && data.updatedBy == 'rayhanfazriel741@gmail.com'
+        && data.updatedAt is timestamp;
+    }
+
     match /users/{userId} {
-      allow get: if isValidId(userId) && isOwner(userId);
-      allow list: if false;
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
 
       allow create: if isVerified()
         && isValidId(userId)
         && isOwner(userId)
         && isValidUserProfile(incoming())
+        && incoming().ownerId == request.auth.uid
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (incoming().approvalStatus == 'pending' && incoming().approvalNote == ''));
 
       allow update: if isVerified()
         && isValidId(userId)
-        && isOwner(userId)
         && isValidUserProfile(incoming())
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          incoming().diff(existing()).affectedKeys().hasOnly([
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'approvalStatus',
+            'approvalNote',
+            'displayName',
             'preferredCurrency',
             'startingBalanceUsd',
             'usdToIdrRate',
-            'updatedAt'
-          ])
-          || incoming().diff(existing()).affectedKeys().hasOnly([
-            'newsletterOptIn',
-            'updatedAt'
-          ])
-          || incoming().diff(existing()).affectedKeys().hasOnly([
-            'displayName',
+            'mtAccountId',
+            'brokerName',
             'photoURL',
             'updatedAt'
-          ])
+          ]))
+          || (
+            isOwner(userId)
+            && (
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'displayName',
+                  'photoURL',
+                  'preferredCurrency',
+                  'startingBalanceUsd',
+                  'usdToIdrRate',
+                  'newsletterOptIn',
+                  'updatedAt'
+                ])
+              )
+              || (
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'mtAccountId',
+                  'brokerName',
+                  'preferredCurrency',
+                  'startingBalanceUsd',
+                  'displayName',
+                  'approvalStatus',
+                  'approvalNote',
+                  'updatedAt'
+                ])
+                && incoming().approvalStatus == 'pending'
+                && incoming().approvalNote == ''
+              )
+            )
+          )
         );
 
       allow delete: if false;
@@ -219,10 +368,10 @@ service cloud.firestore {
       match /trades/{tradeId} {
         allow get: if isValidId(userId)
           && isValidId(tradeId)
-          && isOwner(userId);
+          && (isOwner(userId) || isAdmin());
 
-        allow list: if isOwner(userId)
-          && resource.data.ownerId == request.auth.uid;
+        allow list: if (isOwner(userId) && resource.data.ownerId == request.auth.uid)
+          || isAdmin();
 
         allow create: if isVerified()
           && isValidId(userId)
@@ -242,6 +391,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly([
+            'accountId',
             'date',
             'pair',
             'direction',
@@ -269,6 +419,92 @@ service cloud.firestore {
           && isOwner(userId)
           && existing().ownerId == request.auth.uid;
       }
+    }
+
+    match /tradingAccounts/{accountId} {
+      allow get: if isValidId(accountId)
+        && (isOwner(existing().ownerId) || isAdmin());
+
+      allow list: if isAdmin()
+        || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidId(accountId)
+        && isValidTradingAccount(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || (incoming().approvalStatus == 'pending' && incoming().approvalNote == ''))
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isVerified()
+        && isValidId(accountId)
+        && isValidTradingAccount(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'approvalStatus',
+            'approvalNote',
+            'name',
+            'mtAccountId',
+            'brokerName',
+            'tradingStyle',
+            'currency',
+            'startingBalance',
+            'notes',
+            'updatedAt'
+          ]))
+          || (
+            isOwner(existing().ownerId)
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'name',
+                'tradingStyle',
+                'notes',
+                'updatedAt'
+              ])
+              || (
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'name',
+                  'mtAccountId',
+                  'brokerName',
+                  'tradingStyle',
+                  'currency',
+                  'startingBalance',
+                  'notes',
+                  'approvalStatus',
+                  'approvalNote',
+                  'updatedAt'
+                ])
+                && incoming().approvalStatus == 'pending'
+                && incoming().approvalNote == ''
+              )
+            )
+          )
+        );
+
+      allow delete: if isVerified()
+        && isValidId(accountId)
+        && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    match /adminConfig/{configId} {
+      allow get: if isAdmin() && isValidId(configId);
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && configId == 'security'
+        && isValidAdminSecurityConfig(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && configId == 'security'
+        && isValidAdminSecurityConfig(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
     }
   }
 }

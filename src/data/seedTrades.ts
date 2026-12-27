@@ -8,7 +8,8 @@ export const ASSET_IMAGES = {
   emblem: '/assets/nmc/emblem.png',
 } as const;
 
-export const STARTING_BALANCE_USD = 5000;
+export const ADMIN_EMAIL = 'rayhanfazriel741@gmail.com';
+export const STARTING_BALANCE_USD = 1000;
 export const DEFAULT_USD_TO_IDR = 16200;
 
 export const SUPPORTED_PAIRS = [
@@ -43,23 +44,28 @@ export function calculateTradeMetrics(params: {
   stopLoss: number;
   takeProfit: number;
   exitPrice: number;
+  isOpen?: boolean;
 }): {
   pips: number;
   riskReward: number;
   pnlUsd: number;
-  outcome: 'Profit' | 'Loss' | 'BEP';
+  outcome: 'Profit' | 'Loss' | 'BEP' | 'Open';
 } {
   const pipSize = getPipSize(params.pair);
   const pipValuePerLot = getPipValuePerStandardLot(params.pair);
   const sign = params.direction === 'Buy' ? 1 : -1;
 
-  const rawPips = ((params.exitPrice - params.entryPrice) * sign) / pipSize;
-  const pips = Math.round(rawPips * 10) / 10;
-
   const riskDistance = Math.abs(params.entryPrice - params.stopLoss);
   const rewardDistance = Math.abs(params.takeProfit - params.entryPrice);
   const riskReward =
     riskDistance > 0 ? Math.round((rewardDistance / riskDistance) * 100) / 100 : 0;
+
+  if (params.isOpen || !params.exitPrice || params.exitPrice <= 0) {
+    return { pips: 0, riskReward, pnlUsd: 0, outcome: 'Open' };
+  }
+
+  const rawPips = ((params.exitPrice - params.entryPrice) * sign) / pipSize;
+  const pips = Math.round(rawPips * 10) / 10;
 
   const pnlUsd = Math.round(pips * pipValuePerLot * params.lot * 100) / 100;
   const outcome = pnlUsd > 0.5 ? 'Profit' : pnlUsd < -0.5 ? 'Loss' : 'BEP';
@@ -70,6 +76,7 @@ export function calculateTradeMetrics(params: {
 export const INITIAL_TRADES: TradeRecord[] = [
   {
     id: 'nmc-101',
+    accountId: 'sample',
     date: '2026-11-04',
     pair: 'XAUUSD',
     direction: 'Buy',
@@ -90,6 +97,7 @@ export const INITIAL_TRADES: TradeRecord[] = [
   },
   {
     id: 'nmc-102',
+    accountId: 'sample',
     date: '2026-11-06',
     pair: 'EURUSD',
     direction: 'Sell',
@@ -110,6 +118,7 @@ export const INITIAL_TRADES: TradeRecord[] = [
   },
   {
     id: 'nmc-103',
+    accountId: 'sample',
     date: '2026-11-08',
     pair: 'GBPJPY',
     direction: 'Buy',
@@ -130,6 +139,7 @@ export const INITIAL_TRADES: TradeRecord[] = [
   },
   {
     id: 'nmc-104',
+    accountId: 'sample',
     date: '2026-11-11',
     pair: 'XAUUSD',
     direction: 'Sell',
@@ -150,6 +160,7 @@ export const INITIAL_TRADES: TradeRecord[] = [
   },
   {
     id: 'nmc-105',
+    accountId: 'sample',
     date: '2026-11-14',
     pair: 'GBPUSD',
     direction: 'Buy',
@@ -170,6 +181,7 @@ export const INITIAL_TRADES: TradeRecord[] = [
   },
   {
     id: 'nmc-106',
+    accountId: 'sample',
     date: '2026-11-18',
     pair: 'USDJPY',
     direction: 'Buy',
@@ -190,6 +202,7 @@ export const INITIAL_TRADES: TradeRecord[] = [
   },
   {
     id: 'nmc-107',
+    accountId: 'sample',
     date: '2026-11-21',
     pair: 'EURUSD',
     direction: 'Buy',
@@ -210,6 +223,7 @@ export const INITIAL_TRADES: TradeRecord[] = [
   },
   {
     id: 'nmc-108',
+    accountId: 'sample',
     date: '2026-11-26',
     pair: 'XAUUSD',
     direction: 'Buy',
@@ -230,6 +244,7 @@ export const INITIAL_TRADES: TradeRecord[] = [
   },
   {
     id: 'nmc-109',
+    accountId: 'sample',
     date: '2026-12-01',
     pair: 'AUDUSD',
     direction: 'Sell',
@@ -250,6 +265,7 @@ export const INITIAL_TRADES: TradeRecord[] = [
   },
   {
     id: 'nmc-110',
+    accountId: 'sample',
     date: '2026-12-05',
     pair: 'XAUUSD',
     direction: 'Sell',

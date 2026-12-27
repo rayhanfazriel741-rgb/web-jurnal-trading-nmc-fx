@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import type { PortfolioStats, WorkspaceTab } from '../types/trading';
-import { formatMoney, formatPips } from '../utils/format';
 
 interface DarkFeatureStackProps {
   stats: PortfolioStats;
@@ -31,8 +30,8 @@ export function DarkFeatureStack({
       tab: 'journal',
       description:
         'Rekam setiap transaksi dengan cepat beserta setup, sesi pasar, dan catatan emosi agar seluruh riwayat trading tersimpan aman di Firebase.',
-      metricLabel: 'Total transaksi tersimpan',
-      metricValue: `${stats.totalTrades} trade`,
+      metricLabel: 'Akses Member Terverifikasi',
+      metricValue: 'Multi-akun · Ekspor Excel & CSV',
     },
     {
       id: 'ukur',
@@ -40,19 +39,21 @@ export function DarkFeatureStack({
       tab: 'calculator',
       description:
         'Hitung ukuran lot ideal, jarak stop loss, potensi profit, dan rasio risk-reward secara otomatis untuk XAUUSD dan major pairs.',
-      metricLabel: 'Rata-rata Risk-Reward',
-      metricValue: `1 : ${stats.averageRr.toFixed(2)}`,
+      metricLabel: 'Presisi Risiko',
+      metricValue: 'USD · IDR · IDC · CENT',
     },
     {
       id: 'evaluasi',
       title: 'Evaluasi',
       tab: 'analytics',
       description:
-        'Pantau kurva pertumbuhan saldo, akurasi tiap pair, dan profit factor secara jernih untuk memperbaiki disiplin eksekusi Anda.',
-      metricLabel: 'Performa bersih saat ini',
-      metricValue: `${formatMoney(stats.netPnl, 'USD', usdToIdrRate, true)} (${formatPips(stats.totalPips)} pips)`,
+        'Pantau kalender P/L bulanan, akurasi tiap pair, strategi, emosi, serta sesi trading untuk memperbaiki disiplin eksekusi Anda.',
+      metricLabel: 'Analitik Lengkap',
+      metricValue: 'Kalender P/L · Probabilitas Streak',
     },
   ];
+  void stats;
+  void usdToIdrRate;
 
   const capabilityCards: {
     num: string;

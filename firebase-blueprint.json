@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Profil privat member NMC FX Jurnal Trading beserta preferensi akun.",
+      "description": "Profil privat member NMC FX Jurnal Trading beserta preferensi dan status verifikasi admin.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -32,12 +32,12 @@
         },
         "preferredCurrency": {
           "type": "string",
-          "enum": ["USD", "IDR"],
-          "description": "Mata uang tampilan jurnal."
+          "enum": ["USD", "IDR", "IDC", "CENT"],
+          "description": "Mata uang default untuk akun trading baru."
         },
         "startingBalanceUsd": {
           "type": "number",
-          "description": "Modal awal akun trading dalam USD."
+          "description": "Modal awal default akun trading."
         },
         "usdToIdrRate": {
           "type": "number",
@@ -46,6 +46,26 @@
         "newsletterOptIn": {
           "type": "boolean",
           "description": "Status langganan ringkasan evaluasi mingguan."
+        },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Status persetujuan admin terhadap akses jurnal member."
+        },
+        "approvalNote": {
+          "type": "string",
+          "description": "Catatan persetujuan atau alasan penolakan dari admin.",
+          "maxLength": 500
+        },
+        "mtAccountId": {
+          "type": "string",
+          "description": "ID akun MT4/MT5 utama yang diajukan untuk verifikasi admin.",
+          "maxLength": 60
+        },
+        "brokerName": {
+          "type": "string",
+          "description": "Nama broker utama member.",
+          "maxLength": 80
         },
         "createdAt": {
           "type": "string",
@@ -67,6 +87,110 @@
         "startingBalanceUsd",
         "usdToIdrRate",
         "newsletterOptIn",
+        "approvalStatus",
+        "approvalNote",
+        "mtAccountId",
+        "brokerName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TradingAccount": {
+      "title": "TradingAccount",
+      "description": "Satu akun trading multi-akun milik member NMC FX yang diverifikasi oleh admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID Firebase Auth pemilik akun trading.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Nama member pemilik akun.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Email member pemilik akun.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama label akun trading seperti Akun Utama.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "mtAccountId": {
+          "type": "string",
+          "description": "Nomor ID akun MT4 atau MT5.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "brokerName": {
+          "type": "string",
+          "description": "Nama broker tempat akun terdaftar.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "tradingStyle": {
+          "type": "string",
+          "enum": ["Scalping", "Intraday", "Swing"],
+          "description": "Gaya trading utama untuk akun ini."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "IDR", "IDC", "CENT"],
+          "description": "Mata uang akun trading."
+        },
+        "startingBalance": {
+          "type": "number",
+          "description": "Modal awal akun sesuai mata uang akun."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Catatan tambahan mengenai akun trading.",
+          "maxLength": 500
+        },
+        "approvalStatus": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Status verifikasi admin untuk akun trading ini."
+        },
+        "approvalNote": {
+          "type": "string",
+          "description": "Catatan atau alasan verifikasi dari admin.",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan akun dari serverTimestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dari serverTimestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "ownerEmail",
+        "name",
+        "mtAccountId",
+        "brokerName",
+        "tradingStyle",
+        "currency",
+        "startingBalance",
+        "notes",
+        "approvalStatus",
+        "approvalNote",
         "createdAt",
         "updatedAt"
       ]
@@ -79,6 +203,13 @@
         "ownerId": {
           "type": "string",
           "description": "UID Firebase Auth pemilik transaksi.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountId": {
+          "type": "string",
+          "description": "ID dokumen TradingAccount terkait.",
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
@@ -104,7 +235,7 @@
         },
         "session": {
           "type": "string",
-          "enum": ["Asia", "London", "New York"],
+          "enum": ["Asia", "London", "New York", "Overlap"],
           "description": "Sesi pasar saat entry."
         },
         "style": {
@@ -130,7 +261,7 @@
         },
         "exitPrice": {
           "type": "number",
-          "description": "Harga keluar."
+          "description": "Harga keluar (0 untuk posisi Open)."
         },
         "pips": {
           "type": "number",
@@ -142,11 +273,11 @@
         },
         "pnlUsd": {
           "type": "number",
-          "description": "Profit atau loss bersih dalam USD."
+          "description": "Profit atau loss bersih dalam ekuivalen mata uang akun/USD."
         },
         "outcome": {
           "type": "string",
-          "enum": ["Profit", "Loss", "BEP"],
+          "enum": ["Profit", "Loss", "BEP", "Open"],
           "description": "Status hasil akhir trade."
         },
         "setup": {
@@ -179,6 +310,7 @@
       },
       "required": [
         "ownerId",
+        "accountId",
         "date",
         "pair",
         "direction",
@@ -199,16 +331,67 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "AdminSecurityConfig": {
+      "title": "AdminSecurityConfig",
+      "description": "Hash PBKDF2 password panel Mode Admin khusus rayhanfazriel741@gmail.com.",
+      "type": "object",
+      "properties": {
+        "passwordHash": {
+          "type": "string",
+          "description": "Hash hex PBKDF2-SHA256 dari password admin.",
+          "minLength": 64,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "salt": {
+          "type": "string",
+          "description": "Salt acak hex untuk PBKDF2.",
+          "minLength": 16,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "iterations": {
+          "type": "number",
+          "description": "Jumlah iterasi PBKDF2."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Email admin yang memperbarui password.",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dari serverTimestamp."
+        }
+      },
+      "required": [
+        "passwordHash",
+        "salt",
+        "iterations",
+        "updatedBy",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "Profil privat member dan preferensi jurnal. Hanya dapat dibaca dan diubah oleh pemilik akun."
+      "description": "Profil privat member dan status verifikasi admin. Pemilik dapat mengelola profil sendiri; admin rayhanfazriel741@gmail.com dapat melihat semua dan menyetujui/menolak."
+    },
+    "/tradingAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/TradingAccount" },
+      "description": "Daftar multi-akun trading member. Pemilik hanya dapat membaca/membuat akun miliknya; admin dapat memantau semua broker/ID dan melakukan ACC/Tolak."
     },
     "/users/{userId}/trades/{tradeId}": {
       "schema": { "$ref": "#/entities/TradeRecord" },
       "description": "Subkoleksi transaksi jurnal trading milik member terkait."
+    },
+    "/adminConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AdminSecurityConfig" },
+      "description": "Konfigurasi keamanan password khusus admin. Hanya dapat dibaca dan diubah oleh rayhanfazriel741@gmail.com terverifikasi."
     }
   }
 }

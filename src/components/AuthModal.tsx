@@ -82,11 +82,15 @@ export function AuthModal({
               <ul className="mt-5 space-y-2.5 text-xs text-neutral-300">
                 <li className="flex items-center gap-2.5">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-orange-500" />
-                  <span>Data jurnal privat terisolasi khusus akun Anda</span>
+                  <span>Pendaftaran akun &amp; penambahan akun baru diverifikasi admin terlebih dahulu</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-orange-500" />
-                  <span>Tersimpan real-time di cloud Firebase Firestore</span>
+                  <span>Akses penuh Jurnal, Analitik, Probabilitas, dan Kalkulator setelah ACC</span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-orange-500" />
+                  <span>Data tersimpan privat di cloud Firebase Firestore</span>
                 </li>
               </ul>
 
@@ -103,7 +107,7 @@ export function AuthModal({
                   />
                 </svg>
                 <span>
-                  {signingIn ? 'Menghubungkan akun...' : 'Masuk dengan Google'}
+                  {signingIn ? 'Menghubungkan akun...' : 'Masuk / Daftar dengan Google'}
                 </span>
               </button>
 
@@ -121,7 +125,7 @@ export function AuthModal({
                 onClick={onClose}
                 className="mt-4 w-full text-center text-xs font-medium text-neutral-400 hover:text-white transition-colors"
               >
-                Lanjutkan lihat demo terlebih dahulu
+                Kembali ke beranda
               </button>
             </div>
           </motion.div>

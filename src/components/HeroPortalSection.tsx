@@ -192,13 +192,12 @@ export function HeroPortalSection({
               )}
             </button>
 
-            <button
-              type="button"
-              onClick={onStartJournal}
+            <a
+              href="#fitur"
               className="inline-flex items-center gap-2 rounded-lg border border-white/25 bg-white/5 px-6 py-3.5 text-sm font-semibold text-white hover:bg-white hover:text-[#090909] transition-colors duration-200 whitespace-nowrap"
             >
-              <span>Jelajahi Jurnal</span>
-            </button>
+              <span>Lihat Fitur Member</span>
+            </a>
           </motion.div>
         </motion.div>
 

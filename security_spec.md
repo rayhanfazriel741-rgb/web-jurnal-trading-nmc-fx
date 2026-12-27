@@ -1,23 +1,19 @@
 # Security Specification — NMC FX Jurnal Trading
 
-## 1. Data Invariants
-1. Default-deny: Seluruh path Firestore tertutup kecuali `/users/{userId}` dan `/users/{userId}/trades/{tradeId}` dengan otentikasi valid.
-2. Isolasi PII: Data profil (`email`, `displayName`, `photoURL`) hanya bisa dibaca oleh pemilik akun (`request.auth.uid == userId`). Tidak ada `allow list` pada `/users`.
-3. Master Gate: Setiap operasi tulis pada `/users/{userId}/trades/{tradeId}` mensyaratkan dokumen induk `/users/{userId}` sudah ada (`exists(...)`) dan dimiliki oleh `request.auth.uid`.
-4. Immutability: `ownerId` dan `createdAt` tidak boleh berubah setelah dokumen dibuat.
-5. Temporal Integrity: `createdAt` (saat create) dan `updatedAt` (saat create & update) wajib bernilai `request.time`.
-6. Strict Keys & Boundaries: Setiap string memiliki batas `.size()`, enum divalidasi ketat, `lot > 0`, dan shadow fields ditolak melalui `hasAll` + `hasOnly` dan `affectedKeys().hasOnly(...)`.
+## Roles
+- **Unauthenticated visitor**: No Firestore access. Only views public scroll-motion landing page.
+- **Member (verified Google Auth user)**:
+  - Can read/create/update their own `/users/{uid}`. Non-admin users **cannot** set `approvalStatus` to `'approved'` on create or update (must stay `'pending'`, or reset `'rejected'` -> `'pending'` when resubmitting verification data).
+  - Can list/read/create/update/delete their own `/tradingAccounts/{accountId}` (`ownerId == request.auth.uid`). Every newly created account must have `approvalStatus == 'pending'`.
+  - Can list/read/create/update/delete their own `/users/{uid}/trades/{tradeId}` (`ownerId == request.auth.uid`).
+- **Admin (`rayhanfazriel741@gmail.com`, `email_verified == true`)**:
+  - Can read/list all `/users` and `/tradingAccounts` to review MT4/MT5 IDs & brokers.
+  - Can update `approvalStatus` (`'pending' | 'approved' | 'rejected'`) and `approvalNote` on any `/users/{userId}` and `/tradingAccounts/{accountId}`.
+  - Exclusively owns `/adminConfig/security` (PBKDF2-SHA256 salted password hash for unlocking the Mode Admin UI).
 
-## 2. The Dirty Dozen Adversarial Payloads
-1. Unauthenticated read to `/users/alice`.
-2. Cross-user read by `bob` to `/users/alice` (PII leak attempt).
-3. Cross-user list query by `bob` on `/users/alice/trades`.
-4. Identity spoofing on create: `alice` creates `/users/alice/trades/t1` with `ownerId: "bob"`.
-5. Shadow field injection on create: `alice` sends extra `isAdmin: true` in `/users/alice`.
-6. Shadow field injection on update: `alice` sends extra `role: "admin"` when updating `/users/alice`.
-7. Unverified email write: `alice` with `email_verified: false` attempts to create a trade.
-8. Client-spoofed timestamp: `alice` sets `createdAt` to a past timestamp instead of `request.time`.
-9. Immutable field mutation: `alice` updates `ownerId` or `createdAt` on an existing trade.
-10. ID poisoning: `alice` writes to `/users/alice/trades/bad$id!!` or an ID longer than 128 chars.
-11. Value poisoning: `alice` writes `notes` with >1000 characters or `pair: "invalid_lowercase"` or `lot: -5`.
-12. Orphaned write: `alice` creates `/users/alice/trades/t1` before `/users/alice` exists.
+## Threat Model Mitigations
+1. **Self-approval bypass**: Blocked in `firestore.rules` on both `/users/{userId}` and `/tradingAccounts/{accountId}`. Non-admin creates force `incoming().approvalStatus == 'pending'`; non-admin updates cannot transition into `'approved'`.
+2. **Admin impersonation**: `isAdmin()` requires `request.auth != null && request.auth.token.email_verified == true && request.auth.token.email == 'rayhanfazriel741@gmail.com'`.
+3. **Plaintext admin password exposure**: No password stored in frontend source or Firestore plaintext. Uses Web Crypto PBKDF2-SHA256 (120,000 iterations + random 16-byte salt) inside `/adminConfig/security`, unreadable by non-admins.
+4. **Cross-tenant data access**: Every `list` and `get` enforces `ownerId == request.auth.uid || isAdmin()`.
+5. **Path traversal / oversized payloads**: All IDs match `^[a-zA-Z0-9_-]+$`, strict `hasAll`/`hasOnly` field checks, and exact numeric/string bounds match `firebase-blueprint.json`.

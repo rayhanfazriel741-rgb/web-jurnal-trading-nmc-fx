@@ -47,7 +47,7 @@ export function EditorialFooter({
   return (
     <>
       {/* 00:11 — Crisp WHITE Editorial Evaluation Guides Band (NO building photos) */}
-      <section className="bg-white py-24 lg:py-28 text-[#090909]">
+      <section id="panduan" className="bg-white py-24 lg:py-28 text-[#090909]">
         <div className="mx-auto max-w-[1400px] px-5 sm:px-8 lg:px-10">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-12">
             <h2 className="font-display text-[clamp(1.8rem,3.2vw,2.6rem)] font-extrabold tracking-[-0.03em] text-[#090909]">

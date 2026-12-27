@@ -66,17 +66,18 @@ export function Header({ isAuthenticated, onPrimaryAction }: HeaderProps) {
             Fitur
           </a>
           <a
-            href="#jurnal"
+            href="#panduan"
             className="hover:text-orange-400 transition-colors whitespace-nowrap shrink-0"
           >
-            Jurnal
+            Panduan
           </a>
-          <a
-            href="#kalkulator"
+          <button
+            type="button"
+            onClick={onPrimaryAction}
             className="hover:text-orange-400 transition-colors whitespace-nowrap shrink-0"
           >
-            Kalkulator
-          </a>
+            Area Member
+          </button>
         </nav>
 
         {/* Zone 3: 1 primary action */}
@@ -86,7 +87,7 @@ export function Header({ isAuthenticated, onPrimaryAction }: HeaderProps) {
             onClick={onPrimaryAction}
             className="rounded-lg bg-orange-600 px-4 sm:px-5 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-orange-500 transition-colors duration-200 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
           >
-            {isAuthenticated ? 'Catat Trade' : 'Masuk Member'}
+            {isAuthenticated ? 'Buka Dashboard' : 'Masuk Member'}
           </button>
         </div>
       </div>
